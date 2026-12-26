@@ -132,3 +132,11 @@ html[data-size=huge] .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%
 @media(max-width:640px){.beats{gap:.6rem;width:100%}.beats>div{flex:1;min-width:0;padding:.8rem .3rem}.beats b{font-size:min(2.6rem,11vw)}.beats span{font-size:min(1.7rem,7vw)}
 html:is([data-size=big],[data-size=huge]) .opts{--n:1!important;gap:10px}html:is([data-size=big],[data-size=huge]) .opt{min-height:72px;flex-direction:row;gap:.6em}html:is([data-size=big],[data-size=huge]) .opts.four{--n:2!important}}
 html[data-size=huge] .lesson .foot{position:sticky;bottom:0;z-index:5;background:#fff;box-shadow:0 -6px 22px #34446b26}html[data-size=huge] .lesson .foot.ok{background:var(--green2)}html[data-size=huge] .lesson .foot.no{background:#fff3d3}
+/* 앱에 든 그림 */
+.em{width:1.2em;height:1.2em;vertical-align:-.24em;display:inline-block;object-fit:contain;-webkit-user-drag:none;user-select:none}
+/* 휴대폰 첫 화면과 소리표 */
+.mod{display:flex;flex-direction:column}.mod .progress{width:100%;flex:none;margin-top:auto}.mod p{margin-bottom:.7rem}
+@media(max-width:640px){.card p{font-size:.86rem}.due{flex-wrap:nowrap;align-items:center;justify-content:space-between;background:#fff;border-radius:22px;padding:12px 14px;margin-inline:0;box-shadow:var(--shadow)}.due h2{font-size:1.12rem}.due .soft{flex:none;min-height:50px;padding:.4rem .9rem;font-size:.95rem}
+.chart{grid-template-columns:repeat(3,1fr);gap:9px}.chart button{min-height:0;padding:.45rem .15rem;border-radius:16px}.chart .en{font-size:min(1.8rem,9.4vw)}.chart small{font-size:min(.85rem,4.3vw)}
+html[data-size=huge] .due{flex-wrap:wrap}html[data-size=huge] .due .soft{width:100%}html[data-size=huge] .chart{grid-template-columns:1fr 1fr}html[data-size=huge] .chart small{font-size:.85rem}}
+@media(max-width:640px){.sign>.en{font-size:min(1.15rem,5.4vw)}.bigsign>.en{font-size:min(7vw,56px)}html:is([data-size=big],[data-size=huge]) .lesson .foot{gap:8px;padding-inline:8px}html:is([data-size=big],[data-size=huge]) .lesson .foot :is(.soft,.primary){min-width:0;flex:1 1 0;padding-inline:.4rem;white-space:nowrap;font-size:min(1.05rem,6vw)}html:is([data-size=big],[data-size=huge]) .lesson .foot p{flex:1 1 100%;text-align:center}html:is([data-size=big],[data-size=huge]) .lesson .foot:has(p){flex-wrap:wrap}}

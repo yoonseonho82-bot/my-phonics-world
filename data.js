@@ -136,10 +136,10 @@ const MODULES = [
     ...[[0, 4], [4, 8], [8, 12], [12, 16], [16, 20], [20, 23], [23, 26]].map(([a, b]) => ({ t: ABC.slice(a, b).map(x => x.g.toUpperCase()).join(' '), kind: 'abc', letters: ABC.slice(a, b), sounds: [], words: [] })),
     { t: '알파벳 총정리', kind: 'abcrev', letters: ABC, sounds: [], words: [] }] },
   { id: 2, name: '단어 조립 공방', sub: '소리를 합쳐 짧은 단어 읽기', icon: '🧰', level: '기초', color: '#ffeedd', src: LA },
-  { id: 3, name: '소리 짝꿍 마을', sub: 'sh, ch, th와 붙여 읽는 자음', icon: '🦁', level: '기초', color: '#fff4cf', src: [...LB.slice(0, 5), rev('짝꿍 마을 총정리', 'The king has a big ship.', '왕에게 큰 배가 있어요.')] },
-  { id: 4, name: '모음 꽃밭', sub: 'cake, tree, rain의 긴 모음', icon: '🌷', level: '중급', color: '#ffe4ec', src: LB.slice(5) },
-  { id: 5, name: '소리 바다', sub: 'moon, car, night의 새로운 모음', icon: '🐳', level: '중급', color: '#dcefff', src: [...LC.slice(0, 6), rev('소리 바다 총정리', 'The bird is in the park.', '새가 공원에 있어요.')] },
-  { id: 6, name: '긴 단어 도시', sub: '여행과 책에서 만나는 긴 단어', icon: '🏙️', level: '고급', color: '#ebe4ff', src: LC.slice(6) }
+  { id: 3, name: '소리 짝꿍 마을', sub: 'sh, ch처럼 붙여 읽는 자음', icon: '🦁', level: '기초', color: '#fff4cf', src: [...LB.slice(0, 5), rev('짝꿍 마을 총정리', 'The king has a big ship.', '왕에게 큰 배가 있어요.')] },
+  { id: 4, name: '모음 꽃밭', sub: 'cake, rain의 긴 모음', icon: '🌷', level: '중급', color: '#ffe4ec', src: LB.slice(5) },
+  { id: 5, name: '소리 바다', sub: 'moon, car의 새로운 모음', icon: '🐳', level: '중급', color: '#dcefff', src: [...LC.slice(0, 6), rev('소리 바다 총정리', 'The bird is in the park.', '새가 공원에 있어요.')] },
+  { id: 6, name: '긴 단어 도시', sub: '여행과 책 속의 긴 단어', icon: '🏙️', level: '고급', color: '#ebe4ff', src: LC.slice(6) }
 ];
 // 한 번에 5분 안팎이 되도록, 단어가 많은 과는 둘로 나눔
 const LESSONS = [];
@@ -175,7 +175,7 @@ const HSTEPS = [
     { t: '한 박자로 읽기', key: 'b', kind: 'beat', words: 'bus=버스 bed=베드 red=레드 jet=제트 stop=스탑' },
     { t: '상자와 퀴즈', letters: 'x y z q', words: 'box=박스 six=식스 yes=예스 quiz=퀴즈' },
     { t: '이름으로 읽는 말', kind: 'abbr', abbr: 'TV=텔레비전 ATM=현금 인출기 PC=컴퓨터 KTX=고속 열차 VIP=귀한 손님 SOS=구조 요청' }] },
-  { name: '묶음 규칙', sub: '붙어 다니는 글자를 한 번에 읽기', icon: '🧲', color: '#ffeedd', src: [
+  { name: '묶음 규칙', sub: '붙어 다니는 글자 한 번에', icon: '🧲', color: '#ffeedd', src: [
     { t: 'sh, ch, ck', rules: 'sh|sh|ship|두 글자가 한 소리예요. 조용히 하라는 ‘쉬’!;ch|ch|chip|두 글자가 한 소리. 치즈의 ‘ㅊ’이에요.;ck|k|duck|c와 k가 나란히 있어도 ‘ㅋ’ 한 번만 읽어요.', words: 'shop=샵 ship=쉽 fish=피시 chip=칩 lunch=런치 duck=덕' },
     { t: 'ng와 th', rules: 'ng|ng|king|받침 ‘ㅇ’과 같아요. 킹, 링, 싱.;th|th|bath|혀끝을 이 사이에 살짝 물고 ‘쓰’ 해요. 한글에 없는 소리예요.', words: 'king=킹 ring=링 sing=싱 bank=뱅크 bath=배스' },
     { t: '끝의 e는 조용 (1)', rules: 'a–e|ey|cake|끝의 e는 소리가 없어요. 대신 앞의 a가 ‘에이’로 바뀌어요.', words: 'cake=케이크 name=네임 gate=게이트 sale=세일 game=게임 date=데이트' },
@@ -188,7 +188,7 @@ const HSTEPS = [
     { t: 'ir, ur, igh', rules: 'ir|er|girl|er과 같은 소리, ‘어’ 하면서 혀를 뒤로.;ur|er|nurse|이것도 같은 소리예요. er, ir, ur 셋이 똑같아요.;igh|ay|night|세 글자가 ‘아이’. gh는 소리가 없어요.', words: 'girl=걸 first=퍼스트 nurse=너스 night=나이트 light=라이트' },
     { t: 'c가 ㅅ, g가 ㅈ', rules: 'c|s|ice|c 뒤에 e, i, y가 오면 ‘ㅅ’으로 바뀌어요.;g|j|page|g 뒤에 e가 오면 ‘ㅈ’으로 바뀔 때가 많아요.', words: 'city=시티 ice=아이스 rice=라이스 face=페이스 page=페이지 stage=스테이지' },
     { t: '-tion, -le, ph', rules: 'tion|shn|station|네 글자를 통째로 ‘션’. 안내문에 아주 많아요.;le|el|apple|단어 끝에서 가볍게 ‘을’.;ph|f|phone|두 글자가 f 소리예요.', words: 'station=스테이션 apple=애플 table=테이블 phone=폰 photo=포토' }] },
-  { name: '간판 읽기', sub: '거리, 가게, 공항에서 바로 써먹기', icon: '🪧', color: '#dcefff', src: [0, 1, 2, 3, 4].map(i => ({ t: SIGNS[i][0], key: i > 3 ? 's' : undefined, kind: 'hsign', signs: SIGNS[i][1].map((s, j) => ({ t: s[0], ko: s[1], tip: s[2], c: s[3], id: i + '_' + j })) })) },
+  { name: '간판 읽기', sub: '거리와 공항에서 써먹기', icon: '🪧', color: '#dcefff', src: [0, 1, 2, 3, 4].map(i => ({ t: SIGNS[i][0], key: i > 3 ? 's' : undefined, kind: 'hsign', signs: SIGNS[i][1].map((s, j) => ({ t: s[0], ko: s[1], tip: s[2], c: s[3], id: i + '_' + j })) })) },
   { name: '원어민처럼', sub: '한글과 다른 소리 다듬기', icon: '🎙️', color: '#ffe4ec', src: [
     { t: '한글에 없는 소리', kind: 'native', sounds: 'f v r l th', pairs: 'pan fan,light right', say: 'fan van right light bath' }] }
 ];
