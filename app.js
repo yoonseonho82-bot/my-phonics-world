@@ -99,9 +99,9 @@ function home() {
   const l = today1(), r = due().length, begun = S.days.length || Object.keys(S.at).length;
   app.innerHTML = `<section class="hero"><div><h1>${begun ? '다시 만나 반가워요' : '반가워요'}${S.name ? ', ' + esc(S.name) + '님' : ''}!</h1><p>${l ? `오늘은 <b>${l.m.name}</b>에서 <b>${title(l)}</b>, 5분이면 돼요.` : '모든 여행을 마치셨어요. 게임과 복습으로 기억을 지켜요.'}</p><a class="primary" href="${l ? '#lesson-' + l.id : '#games'}">${l ? S.at[l.id] ? '이어서 하기' : '오늘의 학습 시작' : '게임 하러 가기'} →</a></div><div class="fox" aria-hidden="true">🦊</div></section>
   ${r ? `<div class="head"><h2>⏰ 잊기 전에 다시 볼 단어 ${r}개</h2><a class="soft" href="#review">3분 복습하기</a></div>` : ''}
-  <div class="head"><h2>🧭 준비 과정: 한글로 쉽게 시작하기</h2><span>아는 한글로 바로 읽어요. 하루 한두 개면 충분해요</span></div>
+  <div class="head"><h2>🧭 한글로 시작하는 영어 읽기</h2><span>아는 한글로 바로 읽어요. 하루 한두 개면 충분해요</span></div>
   <section class="grid steps">${HSTEPS.map((m, i) => `<a class="card mod" href="#step-${m.id}"><span class="ico" style="--c:${m.color}">${m.icon}</span><span class="lv">${i + 1}단계</span><h3>${m.name}</h3><p>${m.sub}</p><div class="progress"><i style="width:${doneIn(m.lessons) / m.lessons.length * 100}%"></i></div><small>${m.lessons.length}개 중 ${doneIn(m.lessons)}개 마침</small></a>`).join('')}</section>
-  <div class="head"><h2>🗺️ 본 과정: 파닉스 제대로 배우기</h2><span>준비 과정을 마치면 알파벳 숲부터 차례로 배워요</span></div>
+  <div class="head"><h2>🗺️ 파닉스 제대로 배우기</h2><span>알파벳 숲부터 차례로, 소리를 정확하게 익혀요</span></div>
   <section class="grid">${MODULES.map(m => `<a class="card mod" href="#module-${m.id}"><span class="ico" style="--c:${m.color}">${m.icon}</span><span class="lv">${m.level}</span><h3>${m.name}</h3><p>${m.sub}</p><div class="progress"><i style="width:${pct(m)}%"></i></div><small>${m.lessons.length}개 중 ${m.lessons.filter(l => S.done[l.id]).length}개 마침</small></a>`).join('')}</section>
   <div class="head"><h2>🎮 재미있는 소리 게임</h2><span>배운 단어로 놀면서 복습해요</span></div><section class="grid">${gameCards()}</section>
   <div class="head"><h2>🌟 나의 성장</h2><span>${rank()}</span></div>
@@ -421,7 +421,7 @@ function growth() {
   app.innerHTML = `<section class="panel"><h1>🌱 나의 성장</h1><p class="lead">${rank()} · 별 ${S.stars}개 · 공부한 날 ${S.days.length}일</p>
   <h2>더 들어 볼 소리</h2>${weak.length ? `<div class="chips l">${chips(weak)}</div><p style="margin-top:.8rem"><button class="primary" id="w">이 소리만 연습하기 →</button></p>` : `<p class="lead">${ph.length ? '지금은 특별히 약한 소리가 없어요.' : '문제를 풀면 헷갈리는 소리를 찾아 드려요.'}</p>`}
   ${good.length ? `<h2>자신 있는 소리</h2><div class="chips l">${chips(good)}</div>` : ''}
-  ${[['준비 과정 스티커', BRIDGE], ['본 과정 스티커', LESSONS]].map(([t, a]) => `<h2>${t} (${doneIn(a)} / ${a.length})</h2><div class="album">${a.map(l => S.done[l.id] ? `<span>${stick(l)}</span>` : `<span class="no">${l.n + 1}</span>`).join('')}</div>`).join('')}</section>
+  ${[['한글로 읽기 스티커', BRIDGE], ['파닉스 스티커', LESSONS]].map(([t, a]) => `<h2>${t} (${doneIn(a)} / ${a.length})</h2><div class="album">${a.map(l => S.done[l.id] ? `<span>${stick(l)}</span>` : `<span class="no">${l.n + 1}</span>`).join('')}</div>`).join('')}</section>
   <section class="panel" id="set"><h2>⚙️ 설정</h2><div class="set"><h3><label for="nm">부르는 이름</label></h3><input id="nm" maxlength="12" autocomplete="off" placeholder="예: 영숙" value="${esc(S.name)}"></div>
   <div class="set"><h3>글자 크기</h3>${picker('size', [['normal', '보통'], ['big', '크게'], ['huge', '아주 크게']])}</div>
   <div class="set"><h3>영어 빠르기</h3>${picker('rate', [[1, '보통'], [.85, '조금 천천히'], [.7, '천천히']])}</div>
