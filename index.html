@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>My Phonics World</title>
+<meta name="claude:search" content="한국어 사용자를 위한 영어 파닉스 학습 앱. 여우 선생님의 음성 안내를 들으며 알파벳 소리부터 긴 단어까지 배우고, 여섯 가지 게임으로 복습한다. 밝은 파스텔 카드와 그림, 큰 글씨. Phonics course and games for Korean beginners.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#5f7fe6">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Nunito:wght@800;900&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <a class="brand" href="#home"><span class="logo">🦊</span><span><b>My Phonics World</b><small>한글로 시작하는 영어 읽기</small></span></a>
+    <div class="tools"><button id="szb"><span aria-hidden="true">가<b>가</b></span> 글자 크기</button><a href="#settings"><span aria-hidden="true">⚙️</span> 설정</a></div>
+    <nav aria-label="주 메뉴"><a href="#home"><i>🏠</i>홈</a><a href="#games"><i>🎮</i>게임</a><a href="#signs"><i>✈️</i>간판</a><a href="#sounds"><i>🔤</i>소리표</a><a href="#growth"><i>🌱</i>나의 성장</a></nav>
+  </header>
+  <main id="app" tabindex="-1"></main>
+</div>
+<dialog id="szd" aria-labelledby="szt"><h2 id="szt">글자 크기</h2><div id="szo"></div><button class="primary" id="szc">닫기</button></dialog>
+<div id="say" class="sr" aria-live="polite"></div>
+<script>window.WEB=4</script>
+<script src="data.js"></script>
+<script src="credits.js"></script>
+<script src="app.js"></script>
+<script async src="sound1.js"></script>
+<script async src="sound2.js"></script>
+<script async src="sound3.js"></script>
+<script async src="sound4.js"></script>
+</body>
+</html>

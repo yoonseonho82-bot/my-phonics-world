@@ -1,0 +1,9 @@
+{
+  "id": "./index.html", "name": "My Phonics World", "short_name": "파닉스", "description": "여우 선생님과 배우는 영어 파닉스", "lang": "ko",
+  "start_url": "./index.html", "scope": "./", "display": "standalone", "background_color": "#eaf0ff", "theme_color": "#5f7fe6",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
