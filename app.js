@@ -7,7 +7,7 @@ const today = () => { const d = new Date(); return Math.floor((d - d.getTimezone
 
 /* ---------- 저장 ---------- */
 const KEY = 'my-phonics-world-2', NEW = () => ({ done: {}, at: {}, cards: {}, ph: {}, days: [], stars: 0 });
-let S = { ...NEW(), name: '', size: 'normal', rate: .85, vo: 'human', guide: 1, level: 3 };
+let S = { ...NEW(), name: '', size: 'normal', rate: .85, vo: 'human', tv: 'f', guide: 1, level: 3 };
 try { S = { ...S, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 const applySize = () => document.documentElement.dataset.size = S.size;
@@ -62,6 +62,22 @@ const tts = (text, lang, rate) => new Promise(res => {
   const u = new SpeechSynthesisUtterance(text), t = setTimeout(() => res(me === token), 12000);
   u.voice = v; u.lang = v.lang; u.rate = rate; u.onend = u.onerror = () => { clearTimeout(t); res(me === token); }; speechSynthesis.speak(u);
 });
+// 여우 선생님의 한국어: 녹음(teach_f.js 여자, teach_m.js 남자)을 틀고, 없거나 못 틀면 기기 목소리로 읽음
+const SAYNO = Object.fromEntries(Object.keys(window.SAY || {}).map((t, i) => [t, i])), TURL = {};
+const ko = async t => {
+  t = t.trim(); if (!t) return true;
+  const me = token, i = SAYNO[t], v = S.tv === 'm' ? 'm' : 'f', dev = () => tts(window.SAY?.[t] || t, 'ko', .95);
+  if (i === undefined) return dev();
+  for (let k = 0; k < 40 && !window.TEACH?.[v]; k++) if (!await pause(100)) return false; // 처음 열 때 녹음이 덜 왔으면 잠깐 기다림
+  const b = window.TEACH?.[v]?.[i]; if (!b) return dev();
+  const r = await new Promise(res => {
+    let t; const end = x => () => { clearTimeout(t); res(me === token ? x : 'stop'); };
+    audio.onended = end('ok'); audio.onerror = end('bad'); t = setTimeout(end('ok'), 15000);
+    audio.src = TURL[v + i] ??= URL.createObjectURL(new Blob([Uint8Array.from(atob(b), c => c.charCodeAt(0))], { type: 'audio/ogg' }));
+    audio.defaultPlaybackRate = audio.playbackRate = 1; audio.play().catch(e => e.name === 'NotSupportedError' ? end('bad')() : end('ok')());
+  });
+  return r === 'stop' ? false : r === 'bad' ? dev() : true;
+};
 const pause = ms => { const me = token; return new Promise(r => setTimeout(() => r(me === token), ms)); };
 // play*: 앞 소리를 끊지 않고 이어서 / say*: 앞 소리를 끊고 새로
 const human = n => window.CREDITS?.[n]; // 사람이 녹음한 음원인지
@@ -214,12 +230,12 @@ function step() { stop(); rec?.kill(); const s = run.steps[run.i]; VIEW[s.k](s);
 function frame(text, body, foot = '') {
   const p = Math.round(run.i / run.steps.length * 100);
   app.innerHTML = `<div class="lesson"><div class="bar"><a class="soft" href="${run.exit || '#home'}">나가기</a><div class="progress" role="progressbar" aria-label="진행" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.max(4, p)}%"></i></div><b>⭐ ${S.stars}</b></div><div class="guide"><span class="f" aria-hidden="true">🦊</span><button class="bubble" id="g">${text}</button></div><div class="stage">${body}</div><div class="foot">${foot}</div></div>`;
-  $('#g').onclick = () => { stop(); tts($('#g').textContent, 'ko', .95); }; scrollTo(0, 0);
+  $('#g').onclick = () => { stop(); ko($('#g').textContent); }; scrollTo(0, 0);
 }
 // 여우 선생님이 한국어로 말한 뒤 영어 소리를 들려줌. 같은 안내는 한 레슨에 한 번만 말함
 async function tell(then, key, extra = '') {
   const el = $('#g'); stop();
-  if (S.guide && !run.told[key]) { run.told[key] = 1; if (!await tts(el.textContent + ' ' + extra, 'ko', .95) || !el.isConnected || !await pause(200)) return; }
+  if (S.guide && !run.told[key]) { run.told[key] = 1; if (!await ko(el.textContent) || extra && (!await pause(250) || !await ko(extra)) || !el.isConnected || !await pause(200)) return; }
   if (then && el.isConnected) then();
 }
 function nav(txt = '다음') {
@@ -298,11 +314,11 @@ const VIEW = {
   letter({ s }) {
     frame(`${s.g.toUpperCase()}의 이름과 소리를 들어 보세요.`, soundCard(s, '<button class="soft" id="nm">🔊 이름</button><button class="soft" id="sn">🔊 소리</button>')); nav();
     $('#nm').onclick = () => sayName(s.g); $('#sn').onclick = $('#p').onclick = () => saySeg(s); $('#k').onclick = () => sayWord(s.key);
-    tell(async () => { if (await sayName(s.g) && await pause(400) && await playSeg(s) && await pause(400)) playWord(s.key); }, 'L' + s.g, s.tip.replace(/[“”a-z]+/gi, ''));
+    tell(async () => { if (await sayName(s.g) && await pause(400) && await playSeg(s) && await pause(400)) playWord(s.key); }, 'L' + s.g, s.tip);
   },
   sound({ s }) {
     frame('소리를 듣고, 입 모양을 따라 해 보세요.', soundCard(s, '<button class="soft" id="sn">🔊 소리</button>')); nav();
-    $('#sn').onclick = $('#p').onclick = () => saySeg(s); $('#k').onclick = () => sayWord(s.key); tell(() => sayBoth(s), 'S' + s.g + s.p, s.tip.replace(/[“”a-z]+/gi, ''));
+    $('#sn').onclick = $('#p').onclick = () => saySeg(s); $('#k').onclick = () => sayWord(s.key); tell(() => sayBoth(s), 'S' + s.g + s.p, s.tip);
   },
   note({ l }) { frame(l.note, `<div class="chips">${l.words.map(w => `<button class="chip" data-w="${w.w}">🔊 ${w.w}</button>`).join('')}</div>`); nav(); $$('.chip').forEach(b => b.onclick = () => sayWord(b.dataset.w)); tell(null, 'note'); },
   name(q) {
@@ -396,7 +412,7 @@ function finish() {
   const ws = uniq(r.steps.filter(s => s.w).map(s => s.w), w => w.w), nx = l && (l.h ? BRIDGE[l.n + 1] : LESSONS[l.n + 1]);
   app.innerHTML = `<div class="lesson"><div class="stage"><div class="sticker">${l ? stick(l) : '🏆'}</div><h1 style="font-size:2.1rem">${l ? first ? '새 스티커를 받으셨어요!' : '한 번 더 해내셨어요!' : '참 잘하셨어요!'}</h1><p class="tip">${r.note || (r.asked ? `${r.asked}문제 중 ${r.right}문제를 맞히셨어요.` : '')} 지금까지 모은 별은 ${S.stars}개예요.</p>${ws.length ? `<div class="chips">${ws.slice(0, 12).map(w => `<button class="chip" data-w="${w.w}">${PIC[w.w] || '🔊'} ${w.w}</button>`).join('')}</div>` : ''}<div class="row">${nx ? `<a class="primary" href="#lesson-${nx.id}">다음 레슨 →</a>` : l?.h ? '<a class="primary" href="#games">게임 하러 가기 →</a>' : r.again ? '<button class="primary" id="ag">한 번 더 →</button>' : ''}<a class="soft" href="#home">오늘은 여기까지</a></div></div></div>`;
   $$('.chip').forEach(b => b.onclick = () => sayWord(b.dataset.w)); if ($('#ag')) $('#ag').onclick = r.again; confetti(); run = null; scrollTo(0, 0);
-  if (S.guide) tts('참 잘하셨어요!', 'ko', .95);
+  if (S.guide) ko('참 잘하셨어요!');
 }
 
 /* ---------- 게임 ---------- */
@@ -440,10 +456,11 @@ function growth() {
   <section class="panel" id="set"><h2>⚙️ 설정</h2><div class="set"><h3><label for="nm">부르는 이름</label></h3><input id="nm" maxlength="12" autocomplete="off" placeholder="예: 영숙" value="${esc(S.name)}"></div>
   <div class="set"><h3>글자 크기</h3>${picker('size', [['normal', '보통'], ['big', '크게'], ['huge', '아주 크게']])}</div>
   <div class="set"><h3>영어 빠르기</h3>${picker('rate', [[1, '보통'], [.85, '조금 천천히'], [.7, '천천히']])}</div>
-  <div class="set"><h3>영어 목소리</h3>${picker('vo', [['human', '녹음된 목소리'], ['device', '기기 목소리']])}<p class="hint">‘기기 목소리’를 고르면 이 기기에 들어 있는 영어 목소리로 읽어요. <a href="#credits" style="text-decoration:underline">음원과 그림 출처 보기</a></p></div>
-  <div class="set"><h3>여우 선생님의 한국어 안내</h3>${picker('guide', [[1, '켜기'], [0, '끄기']])}</div></section>
+  <div class="set"><h3>영어 목소리</h3>${picker('vo', [['human', '녹음된 목소리 (권장)'], ['device', '기기 목소리']])}<p class="hint">‘녹음된 목소리’는 어느 기기에서나 똑같이 들려요. ‘기기 목소리’는 이 기기에 들어 있는 목소리라 기기마다 달라요. <a href="#credits" style="text-decoration:underline">음원과 그림 출처 보기</a></p></div>
+  <div class="set"><h3>여우 선생님의 한국어 안내</h3>${picker('guide', [[1, '켜기'], [0, '끄기']])}</div>
+  <div class="set"><h3>여우 선생님 목소리</h3>${picker('tv', [['f', '여자 선생님'], ['m', '남자 선생님']])}<p class="hint">누르면 바로 들어 볼 수 있어요.</p></div></section>
   <section class="panel"><h2>👨‍👩‍👧 가족 메뉴: 기록 옮기기</h2><p class="hint" style="margin:0 0 .7rem">기록은 이 기기에만 저장돼요. 다른 기기로 옮기려면 아래 글자를 복사해 그 기기의 같은 칸에 붙여 넣고 ‘불러오기’를 누르세요.</p><textarea id="bk" aria-label="학습 기록 코드" spellcheck="false">${btoa(encodeURIComponent(JSON.stringify(S)))}</textarea><p class="row" style="justify-content:flex-start;margin-top:.7rem"><button class="soft" id="cp">복사하기</button><button class="soft" id="ld">불러오기</button><button class="soft" id="rs">처음부터 다시</button></p><p class="hint" id="ms" aria-live="polite"></p></section>`;
-  bindPick(k => (k === 'vo' || k === 'rate') && sayWord('train')); $('#nm').oninput = e => { S.name = e.target.value.trim(); save(); };
+  bindPick(k => { if (k === 'vo' || k === 'rate') sayWord('train'); if (k === 'tv') { stop(); ko('듣고 큰 소리로 따라 해 보세요.'); } }); $('#nm').oninput = e => { S.name = e.target.value.trim(); save(); };
   $$('.chip').forEach(b => b.onclick = () => sayBoth(ALLS.find(s => s.p === b.dataset.p)));
   if (weak.length) $('#w').onclick = () => { const K = uniq([...ph.map(x => x.s), ...ABC], s => s.g + s.p); start(shuffle([...weak, ...weak]).slice(0, 10).map(x => which(x.s, K)), { exit: '#growth' }); };
   const ms = t => $('#ms').textContent = t;
@@ -455,7 +472,7 @@ function growth() {
 
 function credits() {
   const c = Object.entries(window.CREDITS || {}).filter(([, x]) => !x[0].startsWith('Kokoro')), by = {}; c.forEach(([n, x]) => (by[x[0]] ||= []).push([n, x])); const nm = n => n.startsWith('n_') ? n.slice(2).toUpperCase() + ' (이름)' : n.startsWith('p_') ? '/' + PHONES[n.slice(2)] + '/' : n.slice(2);
-  app.innerHTML = `<section class="panel"><h1>음원과 그림 출처</h1><p class="lead">아래 소리는 Freesound와 위키미디어 공용에 공개된 사람의 녹음이에요. 앞뒤 빈 소리를 자르고, 잡음을 줄이고, 음량을 맞췄어요. L 소리는 low의 첫소리를 잘라 썼어요. CC BY-SA 녹음은 고친 파일도 같은 조건으로 나누고, CC BY-NC 녹음은 돈을 버는 데 쓸 수 없어요. 여기 없는 소리(단어, 문장, 간판, 알파벳 이름, 그리고 낱소리 가운데 b, tion, le)는 사람이 아니라 AI 음성 <a style="text-decoration:underline" href="https://huggingface.co/hexgrad/Kokoro-82M" target="_blank" rel="noopener">Kokoro-82M</a>(af_heart, Apache-2.0)으로 만들었어요. 그림은 마이크로소프트가 공개한 <a style="text-decoration:underline" href="https://github.com/microsoft/fluentui-emoji" target="_blank" rel="noopener">Fluent Emoji</a>(MIT, © Microsoft Corporation)의 크기를 줄여 썼어요.</p>${Object.entries(by).sort((a, b) => b[1].length - a[1].length).map(([u, a]) => `<h2>${esc(u)}</h2><p>${a.map(([n, x]) => `<a style="text-decoration:underline" href="${esc(x[2])}" target="_blank" rel="noopener">${esc(nm(n))}</a> <small>${esc(x[1])}</small>`).join(', ')}</p>`).join('')}<h2>라이선스 전문</h2><p>${[['CC BY-SA 3.0', 'by-sa/3.0'], ['CC BY-SA 4.0', 'by-sa/4.0'], ['CC BY 4.0', 'by/4.0'], ['CC BY-NC 4.0', 'by-nc/4.0']].map(([t, h]) => `<a style="text-decoration:underline" href="https://creativecommons.org/licenses/${h}/" target="_blank" rel="noopener">${t}</a>`).join(' · ')}</p></section>`;
+  app.innerHTML = `<section class="panel"><h1>음원과 그림 출처</h1><p class="lead">아래 소리는 Freesound와 위키미디어 공용에 공개된 사람의 녹음이에요. 앞뒤 빈 소리를 자르고, 잡음을 줄이고, 음량을 맞췄어요. L 소리는 low의 첫소리를 잘라 썼어요. CC BY-SA 녹음은 고친 파일도 같은 조건으로 나누고, CC BY-NC 녹음은 돈을 버는 데 쓸 수 없어요. 여기 없는 소리(단어, 문장, 간판, 알파벳 이름, 그리고 낱소리 가운데 b, tion, le)는 사람이 아니라 AI 음성 <a style="text-decoration:underline" href="https://huggingface.co/hexgrad/Kokoro-82M" target="_blank" rel="noopener">Kokoro-82M</a>(af_heart, Apache-2.0)으로 만들었어요. 여우 선생님의 한국어 안내도 AI 음성 <a style="text-decoration:underline" href="https://huggingface.co/Supertone/supertonic-3" target="_blank" rel="noopener">Supertonic 3</a>(Supertone, OpenRAIL-M)으로 만들었어요. 그림은 마이크로소프트가 공개한 <a style="text-decoration:underline" href="https://github.com/microsoft/fluentui-emoji" target="_blank" rel="noopener">Fluent Emoji</a>(MIT, © Microsoft Corporation)의 크기를 줄여 썼어요.</p>${Object.entries(by).sort((a, b) => b[1].length - a[1].length).map(([u, a]) => `<h2>${esc(u)}</h2><p>${a.map(([n, x]) => `<a style="text-decoration:underline" href="${esc(x[2])}" target="_blank" rel="noopener">${esc(nm(n))}</a> <small>${esc(x[1])}</small>`).join(', ')}</p>`).join('')}<h2>라이선스 전문</h2><p>${[['CC BY-SA 3.0', 'by-sa/3.0'], ['CC BY-SA 4.0', 'by-sa/4.0'], ['CC BY 4.0', 'by/4.0'], ['CC BY-NC 4.0', 'by-nc/4.0']].map(([t, h]) => `<a style="text-decoration:underline" href="https://creativecommons.org/licenses/${h}/" target="_blank" rel="noopener">${t}</a>`).join(' · ')}</p></section>`;
 }
 
 /* ---------- 이동 ---------- */
