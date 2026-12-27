@@ -5,6 +5,7 @@
 <title>My Phonics World</title>
 <meta name="claude:search" content="한국어 사용자를 위한 영어 파닉스 학습 앱. 여우 선생님의 음성 안내를 들으며 알파벳 소리부터 긴 단어까지 배우고, 여섯 가지 게임으로 복습한다. 밝은 파스텔 카드와 그림, 큰 글씨. Phonics course and games for Korean beginners.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#5f7fe6">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -20,6 +21,7 @@
     <div class="tools"><button id="szb"><span aria-hidden="true">가<b>가</b></span> 글자 크기</button><a href="#settings"><span aria-hidden="true">⚙️</span> 설정</a></div>
     <nav aria-label="주 메뉴"><a href="#home"><i>🏠</i>홈</a><a href="#games"><i>🎮</i>게임</a><a href="#signs"><i>✈️</i>간판</a><a href="#sounds"><i>🔤</i>소리표</a><a href="#growth"><i>🌱</i>나의 성장</a></nav>
   </header>
+  <div id="sndbar" role="status" hidden></div>
   <main id="app" tabindex="-1"></main>
 </div>
 <dialog id="szd" aria-labelledby="szt"><h2 id="szt">글자 크기</h2><div id="szo"></div><button class="primary" id="szc">닫기</button></dialog>
@@ -30,11 +32,5 @@
 <script src="say.js"></script>
 <script src="pics.js"></script>
 <script src="app.js"></script>
-<script async src="teach_f.js"></script>
-<script async src="teach_m.js"></script>
-<script async src="sound1.js"></script>
-<script async src="sound2.js"></script>
-<script async src="sound3.js"></script>
-<script async src="sound4.js"></script>
 </body>
 </html>

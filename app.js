@@ -42,11 +42,26 @@ if (window.EMO) {
   new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.isConnected && walk(n)))).observe(document.body, { childList: true, subtree: true }); walk(document.body);
 }
 const voice = lang => { try { const v = speechSynthesis.getVoices().filter(v => v.lang.replace('_', '-').startsWith(lang)); return v.find(x => /natural|google|samsung|aria|jenny/i.test(x.name)) || v[0]; } catch {} };
-// 웹 버전은 음원 묶음이 다 올 때까지 기다림
-const packs = window.WEB ? new Promise(r => { const t = setInterval(() => { if (window.PACKS >= WEB) { clearInterval(t); r(); } }, 100); setTimeout(() => { clearInterval(t); r(); }, 20000); }) : null;
+// 소리 파일 받기: 고른 선생님 → 영어 소리 → 다른 선생님 차례로 두 개씩. 끊기면 다시 받고, 받는 동안 화면 위에 알림
+const LOAD = { n: 0, all: 0, busy: true, bad: [] }, tch = () => S.tv === 'm' ? 'm' : 'f';
+const loadBar = () => {
+  const b = $('#sndbar'); if (!b) return;
+  b.hidden = !LOAD.busy && !LOAD.bad.length;
+  b.innerHTML = LOAD.busy ? `<b>소리를 받고 있어요 (${LOAD.n}/${LOAD.all})</b><span>다 받으면 이 알림이 사라져요. 와이파이를 켜 두세요.</span><i style="width:${LOAD.n / LOAD.all * 100}%"></i>` : '<b>소리를 다 받지 못했어요</b><span>인터넷 연결을 확인해 주세요.</span><button id="sndre">다시 받기</button>';
+  if ($('#sndre')) $('#sndre').onclick = () => fetchAll(LOAD.bad);
+};
+const getJs = f => new Promise(r => { const e = document.createElement('script'); e.src = f; e.onload = () => r(true); e.onerror = () => { e.remove(); r(false); }; document.body.append(e); });
+const fetchAll = async list => {
+  LOAD.busy = true; LOAD.bad = []; const q = [...list]; loadBar();
+  const run = async () => { while (q.length) { const f = q.shift(); let ok = false; for (let k = 0; k < 4 && !ok; k++) { if (k) await new Promise(r => setTimeout(r, 1500 * k)); ok = await getJs(f); } ok ? LOAD.n++ : LOAD.bad.push(f); loadBar(); } };
+  await Promise.all([run(), run()]); LOAD.busy = false; loadBar();
+};
+const FILES = [`teach_${tch()}.js`, ...Array.from({ length: window.WEB || 0 }, (_, i) => `sound${i + 1}.js`), `teach_${tch() === 'm' ? 'f' : 'm'}.js`];
+LOAD.all = FILES.length; const loaded = fetchAll(FILES);
+const until = async ok => { while (!ok() && LOAD.busy) if (!await pause(100)) return false; return true; }; // 필요한 소리가 올 때까지 기다림
 const FILL = { shn: 'shun', el: 'ull', pic: 'pick', nic: 'nick', et: 'it', ho: 'hoe', tel: 'tell', cof: 'cough', doc: 'dock', tor: 'ter' }; // 녹음이 없는 조각은 기기 음성으로
 const file = async (n, rate = 1) => {
-  if (packs && !window.PACK?.[n]) { const me = token; await packs; if (me !== token) return false; }
+  if (window.WEB && !await until(() => window.PACK?.[n])) return false;
   if (window.WEB && !window.PACK?.[n]) return n[0] === 'p' && !FILL[n.slice(2)] ? pause(300) : tts(FILL[n.slice(2)] || n.slice(2), 'en-US', rate * .85);
   return play(n, rate);
 };
@@ -66,9 +81,9 @@ const tts = (text, lang, rate) => new Promise(res => {
 const SAYNO = Object.fromEntries(Object.keys(window.SAY || {}).map((t, i) => [t, i])), TURL = {};
 const ko = async t => {
   t = t.trim(); if (!t) return true;
-  const me = token, i = SAYNO[t], v = S.tv === 'm' ? 'm' : 'f', dev = () => tts(window.SAY?.[t] || t, 'ko', .95);
+  const me = token, i = SAYNO[t], v = tch(), dev = () => tts(window.SAY?.[t] || t, 'ko', .95);
   if (i === undefined) return dev();
-  for (let k = 0; k < 40 && !window.TEACH?.[v]; k++) if (!await pause(100)) return false; // 처음 열 때 녹음이 덜 왔으면 잠깐 기다림
+  if (!await until(() => window.TEACH?.[v])) return false;
   const b = window.TEACH?.[v]?.[i]; if (!b) return dev();
   const r = await new Promise(res => {
     let t; const end = x => () => { clearTimeout(t); res(me === token ? x : 'stop'); };
@@ -126,9 +141,16 @@ const rank = () => S.stars >= 600 ? '🧙 소리 마법사' : S.stars >= 250 ? '
 const title = l => l.t + (l.part ? ` (${l.part})` : '');
 const GAMES = [['listen', '👂', '소리 탐험가', '소리를 듣고 글자 찾기', '#dcefff'], ['match', '🧩', '그림 짝꿍', '그림에 맞는 단어 찾기', '#ffe4ec'], ['build', '🔤', '단어 만들기', '듣고 글자를 차례로 놓기', '#dff5e8'], ['hear', '🐻', '듣고 찾아라', '단어를 듣고 그림 고르기', '#fff4cf'], ['memory', '🃏', '기억력 카드', '단어와 그림 짝 맞추기', '#ebe4ff'], ['same', '🎵', '같은 끝소리', '끝소리가 같은 단어 찾기', '#ffeedd']];
 const gameCards = () => GAMES.map(g => `<a class="card play" href="#game-${g[0]}"><span class="ico" style="--c:${g[4]}">${g[1]}</span><span><h3>${g[2]}</h3><p>${g[3]}</p></span></a>`).join('');
+// 삼성 브라우저는 화면을 억지로 어둡게 바꾸므로 크롬으로 안내
+const samsung = () => /SamsungBrowser/i.test(navigator.userAgent) && !S.sbx;
+const chromeTip = () => samsung() ? `<section class="crm" id="crm"><b>크롬에서 열어 주세요</b><p>지금 브라우저에서는 화면이 까맣게 보일 수 있어요. 설치도 크롬에서 해 주세요.</p><div><a class="primary" href="intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end">크롬으로 열기</a><button class="soft" id="crc">주소 복사</button><button class="soft" id="crx">닫기</button></div><p class="hint" id="cro" role="status"></p></section>` : '';
+const bindTip = () => { if (!$('#crm')) return;
+  $('#crx').onclick = () => { S.sbx = 1; save(); $('#crm').remove(); };
+  $('#crc').onclick = async () => { const u = location.origin + location.pathname; let ok = true; try { await navigator.clipboard.writeText(u); } catch { ok = false; } if ($('#cro')) $('#cro').textContent = ok ? '복사했어요. 크롬을 열고 주소 칸에 붙여 넣어 주세요.' : '이 주소를 크롬에 적어 주세요: ' + u; };
+};
 function home() {
   const l = today1(), r = due().length, begun = S.days.length || Object.keys(S.at).length;
-  app.innerHTML = `<section class="hero"><div><h1>${begun ? '다시 만나 반가워요' : '반가워요'}${S.name ? ', ' + esc(S.name) + '님' : ''}!</h1><p>${l ? `오늘은 <b>${l.m.name}</b>에서 <b>${title(l)}</b>, 5분이면 돼요.` : '모든 여행을 마치셨어요. 게임과 복습으로 기억을 지켜요.'}</p><a class="primary" href="${l ? '#lesson-' + l.id : '#games'}">${l ? S.at[l.id] ? '이어서 하기' : '오늘의 학습 시작' : '게임 하러 가기'} →</a></div><div class="fox" aria-hidden="true">🦊</div></section>
+  app.innerHTML = `${chromeTip()}<section class="hero"><div><h1>${begun ? '다시 만나 반가워요' : '반가워요'}${S.name ? ', ' + esc(S.name) + '님' : ''}!</h1><p>${l ? `오늘은 <b>${l.m.name}</b>에서 <b>${title(l)}</b>, 5분이면 돼요.` : '모든 여행을 마치셨어요. 게임과 복습으로 기억을 지켜요.'}</p><a class="primary" href="${l ? '#lesson-' + l.id : '#games'}">${l ? S.at[l.id] ? '이어서 하기' : '오늘의 학습 시작' : '게임 하러 가기'} →</a></div><div class="fox" aria-hidden="true">🦊</div></section>
   ${r ? `<div class="head due"><h2>⏰ 잊기 전에 다시 볼 단어 ${r}개</h2><a class="soft" href="#review">3분 복습하기</a></div>` : ''}
   <div class="head"><h2>🧭 한글로 시작하는 영어 읽기</h2><span>아는 한글로 바로 읽어요. 하루 한두 개면 충분해요</span></div>
   <section class="grid steps">${HSTEPS.map((m, i) => `<a class="card mod" href="#step-${m.id}"><span class="ico" style="--c:${m.color}">${m.icon}</span><span class="lv">${i + 1}단계</span><h3>${m.name}</h3><p>${m.sub}</p><div class="progress"><i style="width:${doneIn(m.lessons) / m.lessons.length * 100}%"></i></div><small>${m.lessons.length}개 중 ${doneIn(m.lessons)}개 마침</small></a>`).join('')}</section>
@@ -137,6 +159,7 @@ function home() {
   <div class="head"><h2>🎮 재미있는 소리 게임</h2><span>배운 단어로 놀면서 복습해요</span></div><section class="grid">${gameCards()}</section>
   <div class="head"><h2>🌟 나의 성장</h2><span>${rank()}</span></div>
   <section class="stats"><div class="stat"><b>${S.days.length}일</b><span>공부한 날</span></div><div class="stat"><b>${Object.keys(S.done).length}개</b><span>마친 레슨</span></div><div class="stat"><b>${met().length}개</b><span>만난 단어</span></div><div class="stat"><b>⭐ ${S.stars}</b><span>모은 별</span></div></section>`;
+  bindTip();
 }
 const modulePage = id => list(MODULES[id - 1], next()), stepPage = id => list(HSTEPS[id - 1], hnext());
 function list(m, nx) {
@@ -453,13 +476,22 @@ function growth() {
   <h2>더 들어 볼 소리</h2>${weak.length ? `<div class="chips l">${chips(weak)}</div><p style="margin-top:.8rem"><button class="primary" id="w">이 소리만 연습하기 →</button></p>` : `<p class="lead">${ph.length ? '지금은 특별히 약한 소리가 없어요.' : '문제를 풀면 헷갈리는 소리를 찾아 드려요.'}</p>`}
   ${good.length ? `<h2>자신 있는 소리</h2><div class="chips l">${chips(good)}</div>` : ''}
   ${[['한글로 읽기 스티커', BRIDGE], ['파닉스 스티커', LESSONS]].map(([t, a]) => `<h2>${t} (${doneIn(a)} / ${a.length})</h2><div class="album">${a.map(l => S.done[l.id] ? `<span>${stick(l)}</span>` : `<span class="no">${l.n + 1}</span>`).join('')}</div>`).join('')}</section>
-  <section class="panel" id="set"><h2>⚙️ 설정</h2><div class="set"><h3><label for="nm">부르는 이름</label></h3><input id="nm" maxlength="12" autocomplete="off" placeholder="예: 영숙" value="${esc(S.name)}"></div>
+  <section class="panel" id="set"><h2>⚙️ 설정</h2><div class="set"><h3>소리가 안 들리나요?</h3><button class="soft" id="stb">🔊 소리 확인</button><p class="hint" id="sto" role="status">누르면 여우 선생님이 말해요.</p></div><div class="set"><h3><label for="nm">부르는 이름</label></h3><input id="nm" maxlength="12" autocomplete="off" placeholder="예: 영숙" value="${esc(S.name)}"></div>
   <div class="set"><h3>글자 크기</h3>${picker('size', [['normal', '보통'], ['big', '크게'], ['huge', '아주 크게']])}</div>
   <div class="set"><h3>영어 빠르기</h3>${picker('rate', [[1, '보통'], [.85, '조금 천천히'], [.7, '천천히']])}</div>
   <div class="set"><h3>영어 목소리</h3>${picker('vo', [['human', '녹음된 목소리 (권장)'], ['device', '기기 목소리']])}<p class="hint">‘녹음된 목소리’는 어느 기기에서나 똑같이 들려요. ‘기기 목소리’는 이 기기에 들어 있는 목소리라 기기마다 달라요. <a href="#credits" style="text-decoration:underline">음원과 그림 출처 보기</a></p></div>
   <div class="set"><h3>여우 선생님의 한국어 안내</h3>${picker('guide', [[1, '켜기'], [0, '끄기']])}</div>
   <div class="set"><h3>여우 선생님 목소리</h3>${picker('tv', [['f', '여자 선생님'], ['m', '남자 선생님']])}<p class="hint">누르면 바로 들어 볼 수 있어요.</p></div></section>
   <section class="panel"><h2>👨‍👩‍👧 가족 메뉴: 기록 옮기기</h2><p class="hint" style="margin:0 0 .7rem">기록은 이 기기에만 저장돼요. 다른 기기로 옮기려면 아래 글자를 복사해 그 기기의 같은 칸에 붙여 넣고 ‘불러오기’를 누르세요.</p><textarea id="bk" aria-label="학습 기록 코드" spellcheck="false">${btoa(encodeURIComponent(JSON.stringify(S)))}</textarea><p class="row" style="justify-content:flex-start;margin-top:.7rem"><button class="soft" id="cp">복사하기</button><button class="soft" id="ld">불러오기</button><button class="soft" id="rs">처음부터 다시</button></p><p class="hint" id="ms" aria-live="polite"></p></section>`;
+  $('#stb').onclick = async () => {
+    const o = $('#sto'), v = tch(); stop();
+    if (!window.TEACH?.[v]) { o.textContent = LOAD.busy ? `아직 소리를 받는 중이에요 (${LOAD.n}/${LOAD.all}). 조금 뒤에 다시 눌러 주세요.` : '소리 파일을 받지 못했어요. 인터넷을 확인하고 앱을 닫았다가 다시 열어 주세요.'; return; }
+    let err = ''; const a = audio, f = () => err = 'E' + (a.error?.code || 0); a.addEventListener('error', f);
+    const p = a.play; a.play = function () { const r = p.call(this); r.catch(e => err ||= e.name); return r; };
+    o.textContent = '지금 말하고 있어요…'; const go = await ko('듣고 큰 소리로 따라 해 보세요.'); delete a.play; a.removeEventListener('error', f);
+    if (!o.isConnected || !go) return;
+    o.textContent = err ? `이 기기에서 소리를 틀지 못했어요. (알림 번호: ${err})` : '앱은 소리를 끝까지 틀었어요. 안 들렸다면 기기의 음량 단추를 누른 뒤 ‘미디어’ 소리를 올리고, 블루투스 이어폰이 연결되어 있는지 봐 주세요.';
+  };
   bindPick(k => { if (k === 'vo' || k === 'rate') sayWord('train'); if (k === 'tv') { stop(); ko('듣고 큰 소리로 따라 해 보세요.'); } }); $('#nm').oninput = e => { S.name = e.target.value.trim(); save(); };
   $$('.chip').forEach(b => b.onclick = () => sayBoth(ALLS.find(s => s.p === b.dataset.p)));
   if (weak.length) $('#w').onclick = () => { const K = uniq([...ph.map(x => x.s), ...ABC], s => s.g + s.p); start(shuffle([...weak, ...weak]).slice(0, 10).map(x => which(x.s, K)), { exit: '#growth' }); };
@@ -490,5 +522,6 @@ const szd = $('#szd'), sizes = () => { $('#szo').innerHTML = [['normal', '보통
 $('#szb').onclick = () => { sizes(); szd.showModal(); }; $('#szc').onclick = () => szd.close(); szd.onclick = e => { if (e.target === szd) szd.close(); };
 $('.tools a').onclick = () => { if (location.hash === '#settings') $('#set').scrollIntoView(); };
 applySize(); try { speechSynthesis.getVoices(); } catch {} addEventListener('hashchange', route); route();
-if (window.WEB && 'serviceWorker' in navigator && /^http/.test(location.protocol) && !/claude/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});
+// 처음 여는 기기는 소리를 다 받은 뒤에 저장을 시작해 같은 파일을 두 번 받지 않게 함
+if (window.WEB && 'serviceWorker' in navigator && /^http/.test(location.protocol) && !/claude/.test(location.hostname)) (navigator.serviceWorker.controller ? Promise.resolve() : loaded).then(() => navigator.serviceWorker.register('sw.js')).catch(() => {});
 }
